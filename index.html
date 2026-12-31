@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Finance Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finance">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html,body{height:100%;margin:0;background:#14532d;font-family:Inter,system-ui,Arial,sans-serif;color:#fff}
+  #app{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);width:100%;border:0;background:#fff;display:none}
+  .center{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+  .box{max-width:420px;width:100%}
+  .logo{width:72px;height:72px;border-radius:18px;margin:0 auto 14px;display:block}
+  h1{font-size:20px;margin:0 0 6px}p{margin:6px 0;color:#bcd9c6;font-size:14px}
+  input{width:100%;padding:11px 12px;border-radius:10px;border:0;font-size:14px;margin-top:10px;box-sizing:border-box}
+  button,a.btn{display:inline-block;margin-top:10px;background:#fff;color:#14532d;border:0;border-radius:10px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
+  .err{color:#ffd6d0}.small{font-size:12px;margin-top:16px}.small a{color:#fff}
+</style>
+</head>
+<body>
+<div id="load" class="center"><div class="box"><img class="logo" src="icon-192.png" alt=""><h1>Finance Tracker</h1><p id="msg">Loading…</p><p class="small" id="help" style="display:none">Taking long? <a id="direct" target="_blank" rel="noopener">Open directly in the browser</a></p></div></div>
+<div id="setup" class="center" style="display:none"><div class="box"><img class="logo" src="icon-192.png" alt=""><h1>One-time setup</h1><p>Paste your Google Apps Script web app link (the one ending in <b>/exec</b>).</p><input id="url" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"><p id="err" class="err"></p><button id="save">Save and open</button></div></div>
+<iframe id="app" title="Finance Tracker" allow="clipboard-write; fullscreen"></iframe>
+<script>
+/* Optional: paste your Apps Script /exec link between the quotes so no setup screen is needed. */
+const APP_URL = '';
+
+const $ = id => document.getElementById(id);
+const ok = u => /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[^/]+\/(exec|dev)(\?.*)?$/.test(u);
+const get = () => { try { return localStorage.getItem('ft_url') || ''; } catch (e) { return ''; } };
+const set = v => { try { localStorage.setItem('ft_url', v); } catch (e) {} };
+
+function open_(u) {
+  $('setup').style.display = 'none'; $('load').style.display = 'grid'; $('direct').href = u;
+  const f = $('app'), t = setTimeout(() => { $('help').style.display = 'block'; }, 8000);
+  f.onload = () => { clearTimeout(t); $('load').style.display = 'none'; f.style.display = 'block'; };
+  f.src = u;
+}
+function ask() { $('load').style.display = 'none'; $('setup').style.display = 'grid'; $('url').value = get(); }
+$('save').onclick = () => { const v = $('url').value.trim(); if (!ok(v)) { $('err').textContent = 'That does not look like a web app link ending in /exec.'; return; } set(v); $('err').textContent = ''; open_(v); };
+
+if (location.hash === '#reset') { try { localStorage.removeItem('ft_url'); } catch (e) {} history.replaceState(null, '', location.pathname); }
+const url = APP_URL || get();
+if (url && ok(url)) open_(url); else ask();
+
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
